@@ -1,6 +1,29 @@
 @Ordering.API_HostAddress = http://localhost:5221
 
-GET {{Ordering.API_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Create a New Order
+# @name createOrder
+POST {{Ordering.API_HostAddress}}/api/orders
+Content-Type: application/json
 
-###
+{
+  "customerId": "cust_9988",
+  "items": [
+    {
+      "productId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "productName": "Wireless Mechanical Keyboard",
+      "price": 89.99,
+      "quantity": 1
+    },
+    {
+      "productId": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+      "productName": "Ergonomic Desk Mouse",
+      "price": 45.50,
+      "quantity": 2
+    }
+  ]
+}
+
+### 2. Fetch the Created Order by ID
+# (Replace the ID below with the string returned from the POST request above)
+GET {{Ordering.API_HostAddress}}/api/orders/6ab24d14001b7fb6ceb08ec3
+Accept: application/json
