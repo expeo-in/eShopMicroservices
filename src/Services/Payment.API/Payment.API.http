@@ -1,6 +1,9 @@
 @Payment.API_HostAddress = http://localhost:5146
 
-GET {{Payment.API_HostAddress}}/weatherforecast/
-Accept: application/json
+POST {{Payment.API_HostAddress}}/api/payments/process
+Content-Type: application/json
 
-###
+{
+  "orderId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "amount": 99.99
+}

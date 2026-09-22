@@ -12,5 +12,8 @@ namespace EventBus.Contracts.Events
         public Guid OrderId { get; init; }
         public string TransactionId { get; init; } = string.Empty;
         public DateTime ConfirmedAt { get; init; } = DateTime.UtcNow;
+        public decimal Amount { get; init; }
+        public string Status { get; init; } = "Success";
+
     }
 }
