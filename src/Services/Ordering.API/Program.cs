@@ -1,3 +1,4 @@
+using Catalog.API.Grpc;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
@@ -27,6 +28,13 @@ builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Progr
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Register the auto-generated gRPC client using the configuration address
+builder.Services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options =>
+{
+    options.Address = new Uri(builder.Configuration["GrpcSettings:CatalogUrl"] ?? "http://localhost:5000");
+});
+
 
 
 var app = builder.Build();

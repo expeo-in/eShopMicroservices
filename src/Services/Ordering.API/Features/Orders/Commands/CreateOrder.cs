@@ -1,22 +1,63 @@
-﻿using MediatR;
+﻿using Catalog.API.Grpc;
+using MediatR;
 using Ordering.API.Data;
 using Ordering.API.Models;
+using static Catalog.API.Grpc.CatalogGrpc;
 
 namespace Ordering.API.Features.Orders.Commands
 {
     public record CreateOrderCommand(string CustomerId, List<OrderItem> Items) : IRequest<string>;
 
-    public class CreateOrderHandler(IOrderingContext context) : IRequestHandler<CreateOrderCommand, string>
+    public class CreateOrderHandler(IOrderingContext context, CatalogGrpc.CatalogGrpcClient catalogGrpcClient) : IRequestHandler<CreateOrderCommand, string>
     {
         public async Task<string> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
         {
+            // 1. Prepare the gRPC validation request payload
+            var validationRequest = new GetProductsValidationRequest();
+            foreach (var item in request.Items)
+            {
+                validationRequest.Products.Add(new ProductIdWithQuantity
+                {
+                    ProductId = item.ProductId.ToString(),
+                    Quantity = item.Quantity
+                });
+            }
+
+            // 2. Execute the fast, synchronous internal binary call to the Catalog API
+            var validationResponse = await catalogGrpcClient.GetProductsValidationAsync(validationRequest);
+
+            // Convert the validated products into a dictionary for quick lookup
+            var validatedItems = validationResponse.ValidatedProducts.ToDictionary(p => p.ProductId);
+
+            // 3. Re-calculate total pricing using real-time database figures from Catalog
+            decimal realTimeTotal = 0;
+            foreach (var item in request.Items)
+            {
+                if (validatedItems.TryGetValue(item.ProductId.ToString(), out var catalogProduct))
+                {
+                    if (!catalogProduct.IsInStock)
+                    {
+                        throw new Exception($"Transaction rejected: Product '{item.ProductName}' is currently out of stock!");
+                    }
+
+                    // Override incoming pricing with authoritative real-time database rates
+                    item.Price = (decimal)catalogProduct.Price;
+                    item.ProductName = catalogProduct.Name; // Ensure name accuracy
+                    realTimeTotal += item.Price * item.Quantity;
+                }
+                else
+                {
+                    throw new Exception($"Transaction rejected: Product '{item.ProductId}' does not exist in the catalog.");
+                }
+            }
+
             var order = new Order
             {
                 CustomerId = request.CustomerId,
                 OrderDate = DateTime.UtcNow,
                 Status = "Pending",
                 Items = request.Items,
-                TotalAmount = request.Items.Sum(item => item.Price * item.Quantity)
+                TotalAmount = realTimeTotal
             };
 
             await context.Orders.InsertOneAsync(order, cancellationToken: cancellationToken);
