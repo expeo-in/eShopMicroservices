@@ -5,6 +5,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 
+// 1. Add gRPC framework services at the top section
+builder.Services.AddGrpc();
+
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -36,6 +39,12 @@ if (app.Environment.IsDevelopment())
         logger.LogError(ex, "An error occurred during database migration/seeding.");
     }
 }
+
+// 2. Map the gRPC service pipeline alongside controllers
+app.MapGrpcService<Catalog.API.Services.CatalogGrpcService>();
+
+// Fallback warning for browsers hitting the gRPC endpoint directly
+app.MapGet("/protos/catalog", () => "Communication with gRPC endpoints must be made through a gRPC client.");
 
 //app.UseHttpsRedirection();
 
