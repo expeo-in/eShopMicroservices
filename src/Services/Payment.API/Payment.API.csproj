@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Diagnostics\Diagnostics.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\EventBus.Contracts\EventBus.Contracts.csproj" />
   </ItemGroup>
 

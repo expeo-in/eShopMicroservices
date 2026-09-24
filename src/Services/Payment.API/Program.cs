@@ -1,6 +1,10 @@
+using Diagnostics;
 using MassTransit;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Register Telemetry Engine under the Payment service identity
+builder.AddCustomDiagnostics("Payment.API");
 
 // Add services to the container.
 
