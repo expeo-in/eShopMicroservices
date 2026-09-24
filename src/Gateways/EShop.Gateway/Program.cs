@@ -1,4 +1,9 @@
+using Diagnostics;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Register Telemetry Engine under the Gateway identity namespace
+builder.AddCustomDiagnostics("EShop.Gateway");
 
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
