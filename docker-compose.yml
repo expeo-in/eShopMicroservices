@@ -46,6 +46,18 @@ services:
       - eshop_network
     restart: unless-stopped
 
+  # Centralized Distributed Tracing Dashboard
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    container_name: eshop_jaeger
+    ports:
+      - "16686:16686" # Web UI Dashboard dashboard
+      - "4317:4317"   # OTLP gRPC receiving port (Where .NET apps send traces)
+      - "4318:4318"   # OTLP HTTP receiving port
+    networks:
+      - eshop_network
+    restart: unless-stopped
+
 networks:
   eshop_network:
     driver: bridge
