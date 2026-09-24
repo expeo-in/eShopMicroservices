@@ -1,7 +1,11 @@
 using Catalog.API.Data;
+using Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Register Telemetry Engine under the Catalog service identity
+builder.AddCustomDiagnostics("Catalog.API");
 
 // Add services to the container.
 
