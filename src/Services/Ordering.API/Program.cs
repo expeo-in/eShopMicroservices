@@ -1,4 +1,5 @@
 ﻿using Catalog.API.Grpc;
+using Diagnostics;
 using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,6 +20,9 @@ using System;
 BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Register Telemetry Engine under the Ordering service identity
+builder.AddCustomDiagnostics("Ordering.API");
 
 // Add services to the container.
 
