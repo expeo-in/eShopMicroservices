@@ -2,14 +2,20 @@
 using MediatR;
 using Ordering.API.Data;
 using Ordering.API.Models;
+using Polly;
+using Polly.Registry;
 using static Catalog.API.Grpc.CatalogGrpc;
 
 namespace Ordering.API.Features.Orders.Commands
 {
     public record CreateOrderCommand(string CustomerId, List<OrderItem> Items) : IRequest<string>;
 
-    public class CreateOrderHandler(IOrderingContext context, CatalogGrpc.CatalogGrpcClient catalogGrpcClient) : IRequestHandler<CreateOrderCommand, string>
+    public class CreateOrderHandler(IOrderingContext context, 
+        CatalogGrpcClient catalogGrpcClient, 
+        ResiliencePipelineProvider<string> pipelineProvider)
+        : IRequestHandler<CreateOrderCommand, string>
     {
+
         public async Task<string> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
         {
             // 1. Prepare the gRPC validation request payload
@@ -23,8 +29,19 @@ namespace Ordering.API.Features.Orders.Commands
                 });
             }
 
+
+
             // 2. Execute the fast, synchronous internal binary call to the Catalog API
-            var validationResponse = await catalogGrpcClient.GetProductsValidationAsync(validationRequest);
+            //var validationResponse = await catalogGrpcClient.GetProductsValidationAsync(validationRequest);
+
+            // 2. Fetch your named resilience pipeline from DI storage
+            var pipeline = pipelineProvider.GetPipeline("catalog-grpc-pipeline");
+
+            // 3. Wrap the fast binary gRPC method inside the working ExecuteAsync strategy
+            var validationResponse = await pipeline.ExecuteAsync(
+                async token => await catalogGrpcClient.GetProductsValidationAsync(validationRequest, cancellationToken: token),
+                cancellationToken);
+
 
             // Convert the validated products into a dictionary for quick lookup
             var validatedItems = validationResponse.ValidatedProducts.ToDictionary(p => p.ProductId);
