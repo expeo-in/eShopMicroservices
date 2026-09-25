@@ -1,5 +1,7 @@
+using Catalog.API.Consumers;
 using Catalog.API.Data;
 using Diagnostics;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +22,34 @@ builder.Services.AddOpenApi();
 var connectionString = builder.Configuration.GetConnectionString("CatalogDatabase");
 builder.Services.AddDbContext<CatalogDbContext>(options =>
     options.UseNpgsql(connectionString));
+
+builder.Services.AddMassTransit(x =>
+{
+    x.SetKebabCaseEndpointNameFormatter();
+
+    x.AddConsumer<PaymentConfirmedConsumer>();
+
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        var hostName = builder.Configuration["MessageBroker:Host"] ?? "localhost";
+        var username = builder.Configuration["MessageBroker:Username"] ?? "guest";
+        var password = builder.Configuration["MessageBroker:Password"] ?? "guest";
+
+        cfg.Host(hostName, "/", h =>
+        {
+            h.Username(username);
+            h.Password(password);
+        });
+
+        cfg.ReceiveEndpoint("catalog-payment-confirmed", e =>
+        {
+            e.ConfigureConsumer<PaymentConfirmedConsumer>(context);
+        });
+
+        cfg.ConfigureEndpoints(context);
+    });
+});
+
 
 var app = builder.Build();
 
