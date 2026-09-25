@@ -8,7 +8,7 @@ namespace EventBus.Contracts.Events
 {
     public record OrderPlaced
     {
-        public Guid OrderId { get; init; }
+        public string OrderId { get; init; } = string.Empty;
         public string CustomerId { get; init; } = string.Empty;
         public decimal TotalPrice { get; init; }
         public List<OrderItemDto> Items { get; init; } = [];

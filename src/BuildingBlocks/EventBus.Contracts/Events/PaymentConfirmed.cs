@@ -9,7 +9,7 @@ namespace EventBus.Contracts.Events
     public record PaymentConfirmed
     {
         public Guid PaymentId { get; init; }
-        public Guid OrderId { get; init; }
+        public string OrderId { get; init; } = string.Empty;
         public string TransactionId { get; init; } = string.Empty;
         public DateTime ConfirmedAt { get; init; } = DateTime.UtcNow;
         public decimal Amount { get; init; }
