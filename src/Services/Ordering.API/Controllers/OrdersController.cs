@@ -24,5 +24,12 @@ namespace Ordering.API.Controllers
             if (order == null) return NotFound();
             return Ok(order);
         }
+
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Order>>> GetAllOrders()
+        {
+            var orders = await mediator.Send(new GetAllOrdersQuery());
+            return Ok(orders);
+        }
     }
 }

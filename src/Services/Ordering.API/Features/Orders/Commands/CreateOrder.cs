@@ -1,4 +1,6 @@
 ﻿using Catalog.API.Grpc;
+using EventBus.Contracts.Events;
+using MassTransit;
 using MediatR;
 using Ordering.API.Data;
 using Ordering.API.Models;
@@ -12,7 +14,8 @@ namespace Ordering.API.Features.Orders.Commands
 
     public class CreateOrderHandler(IOrderingContext context, 
         CatalogGrpcClient catalogGrpcClient, 
-        ResiliencePipelineProvider<string> pipelineProvider)
+        ResiliencePipelineProvider<string> pipelineProvider,
+        IPublishEndpoint publishEndpoint)
         : IRequestHandler<CreateOrderCommand, string>
     {
 
@@ -28,11 +31,6 @@ namespace Ordering.API.Features.Orders.Commands
                     Quantity = item.Quantity
                 });
             }
-
-
-
-            // 2. Execute the fast, synchronous internal binary call to the Catalog API
-            //var validationResponse = await catalogGrpcClient.GetProductsValidationAsync(validationRequest);
 
             // 2. Fetch your named resilience pipeline from DI storage
             var pipeline = pipelineProvider.GetPipeline("catalog-grpc-pipeline");
@@ -78,6 +76,24 @@ namespace Ordering.API.Features.Orders.Commands
             };
 
             await context.Orders.InsertOneAsync(order, cancellationToken: cancellationToken);
+
+            // 6. Publish the OrderPlaced event asynchronously to the message broker
+            var orderPlacedEvent = new OrderPlaced {
+                OrderId = order.Id,
+                CustomerId = order.CustomerId,
+                TotalPrice = order.TotalAmount,
+                Items = order.Items.Select(i => new OrderItemDto
+                {
+                    ProductId = i.ProductId,
+                    ProductName = i.ProductName,
+                    Quantity = i.Quantity,
+                    Price = i.Price
+                }).ToList(),
+                CreatedAt = order.OrderDate
+            };
+
+            await publishEndpoint.Publish(orderPlacedEvent, cancellationToken);
+
             return order.Id;
         }
     }
